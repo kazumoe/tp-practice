@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="tps-practice" content="home">
+<title>れんしゅうチケット（チケプラ型）</title>
+<style>
+:root{--bg:#f3f5f2;--fg:#20302a;--sub:#5d6b65;--line:#cfd8d3;--main:#2b6f5e;--card:#fff;--warn:#b3261e}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"Hiragino Sans",sans-serif;padding-bottom:300px;overflow-x:hidden}
+.top{background:var(--main);color:#fff;padding:7px 16px;height:50px;font-weight:700;line-height:1.3}
+.top small{display:block;font-weight:500;font-size:11px;opacity:.9}
+main{padding:0 22px;max-width:640px;margin:0 auto}
+h1{font-size:20px;margin:18px 0 8px}h2{font-size:16px;margin:24px 0 8px}
+p{margin:0 0 10px}.s{font-size:13px;color:var(--sub)}
+.note{background:#fff8e1;border:1px solid #e8cf86;border-radius:10px;padding:10px 12px;font-size:13px;margin:12px 0}
+.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:55px;border-radius:8px;border:1px solid var(--main);background:var(--card);color:var(--main);font:700 16px/1.35 inherit;font-family:inherit;text-decoration:none;text-align:center;padding:6px 10px;margin:0 0 14px;-webkit-appearance:none;appearance:none}
+.b.m{background:var(--main);color:#fff}.b.l{justify-content:flex-start;text-align:left;font-size:15px}
+.b.l span{display:block;font-weight:500;font-size:12px;opacity:.9}
+.w240{width:240px;margin-left:auto;margin-right:auto;border-radius:34px}
+label.c{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:0 0 6px;font-size:14px}
+select,input.t{width:100%;height:47px;font-size:16px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--fg);padding:0 10px}
+dt{font-size:13px;color:var(--sub);margin:0 0 4px}dd{margin:0 0 12px}
+.err{color:var(--warn);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}
+.step{display:flex;gap:6px;justify-content:center;font-size:12px;color:var(--sub);margin:14px 0}.step b{color:var(--main)}
+.fade{animation:f 1s ease-out both}@keyframes f{from{opacity:0}to{opacity:1}}
+nav.j{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;height:48px}
+nav.j a{flex:1;display:flex;align-items:center;justify-content:center;color:var(--fg);text-decoration:none;font-size:13px;font-weight:700}
+.gap{background:repeating-linear-gradient(180deg,#e6ece8 0 118px,#eef2ef 118px 236px);border-radius:12px;color:#7c8a83;font-size:13px;padding:14px;margin:0 0 20px}
+.off{pointer-events:none;opacity:.5}
+#Attention{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:none;opacity:0;transition:opacity .4s}
+#Attention .in{position:absolute;inset:0 26px;background:#fff;overflow:auto;padding:22px 18px 340px}
+#seats .seat+.seatday{margin-top:43px}.seatday{font-weight:800;font-size:20px;margin:18px 0 12px;text-align:center}
+.seat{display:block;width:240px;min-height:67px;margin:0 auto 16px;border:2px solid var(--main);border-radius:34px;color:var(--main);background:#fff;text-decoration:none;text-align:center;font-weight:700;font-size:15px;line-height:1.4;padding:10px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.grid button{height:92px;font-size:44px;border:3px solid var(--line);border-radius:10px;background:#fff}.grid button.on{border-color:var(--main);background:#dff1ea}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 16px}td,th{border:1px solid var(--line);padding:6px 7px;text-align:left;background:#fff}td.n{text-align:right;white-space:nowrap}.g{color:#0b6b3a;font-weight:700}.r{color:var(--warn);font-weight:700}
+#key{position:fixed;left:0;right:0;top:56%;z-index:20;background:#d5dad7;padding:8px 12px;display:none}
+.big{font-size:44px;font-weight:800;text-align:center;line-height:1.2}
+</style>
+</head>
+<body>
+<div class="top">れんしゅうチケット（チケプラ型）<small>先着の練習用。架空の公演です。どこにも送信しません</small></div>
+<div id="app"></div>
+<script>
+(() => {
+'use strict';
+const VER = '2026-12-27';
+const $ = (q, r) => (r || document).querySelector(q), $$ = (q, r) => [...(r || document).querySelectorAll(q)];
+const LS = { get(k, d) { try { const v = localStorage.getItem('tp:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('tp:' + k, JSON.stringify(v)); } catch (e) {} } };
+// 架空の公演
+const DAYS = [{ id: 'A', m: 4, d: 10, w: '土' }, { id: 'B', m: 4, d: 11, w: '日' }], SEATS = [{ id: '1', n: '指定席', y: 9800 }, { id: '2', n: '注釈付き指定席', y: 9800 }, { id: '3', n: 'ステージサイド体感席', y: 7800 }];
+const HALL = '練習アリーナ', TIME = '18:00';
+const seat = (k) => { const a = DAYS.find((x) => x.id === (k || '')[0]), b = SEATS.find((x) => x.id === (k || '')[1]); return a && b ? { k, a, b, day: `${a.m}月${a.d}日(${a.w})`, name: b.n } : null; };
+const KEYS = DAYS.flatMap((a) => SEATS.map((b) => a.id + b.id));
+
+// 形：end＝受付開始から何秒で売り切れるか
+const MODES = {
+  real: { t: '12/27 の愛知と同じ形', s: '指定席は約2分30秒、注釈付きは約3分20秒、ステージサイドは約6分で売り切れ。そのあとは、ときどき空席が出る', from: 'special' },
+  first: { t: '第1希望が売り切れの形', s: '最初に押した席種は、必ず「終了」。戻って第2希望へ進む練習', from: 'special' },
+  late: { t: '最後に売り切れる形', s: '最初の席種は、「支払い内容の確認へ」を押したところで売り切れ', from: 'special' },
+  smooth: { t: 'すんなり取れる形', s: '売り切れなし。操作の速さだけを測る', from: 'special' },
+  again: { t: '入り直しの練習', s: '開始10分後。待合室なし。ほとんど売り切れで、ときどき空席が出る', from: 'buy' },
+};
+const END = { 1: 150, 2: 200, 3: 360 };
+const DEF = { mode: 'real', from: 'special', wait: 'real', net: 'real', cap: true };
+const cfg = () => ({ ...DEF, ...LS.get('cfg', {}) });
+let run = LS.get('run', null);
+const save = () => LS.set('run', run);
+const now = () => Date.now();
+const mark = (n, x) => { if (!run) return; run.marks.push({ n, t: now(), ...(x ? { x } : {}) }); save(); };
+const open_ = (k, t) => ((parseInt(k, 36) * 7919 + Math.floor(t / 9000) * 104729) % 101) < 9; // ときどき9秒だけ出る空席
+function sold(k, step) { // step：1＝席種を押した 2＝申し込み 3＝支払いへ 4＝決済
+  const sec = (now() - run.at) / 1000, m = run.mode;
+  if (run.hold === k && step > 1 && run.rev) return step === 3 && run.luck; // あとから出た空席をつかんだとき、半分は最後に売り切れる
+  if (m === 'smooth') return false;
+  if (m === 'first') return k === run.first;
+  if (m === 'late') return k === run.first && (step >= 3 || run.lateOut === k);
+  if (m === 'again') return !open_(k, now());
+  return sec > END[k[1]] && !open_(k, now());
+}
+const url = (p, x) => './?p=' + p + (x ? '&' + x : '');
+const qs = new URLSearchParams(location.search);
+let page = qs.get('p') || 'home';
+const app = $('#app'), meta = $('meta[name="tps-practice"]');
+meta.dataset.combos = JSON.stringify(DAYS.flatMap((a) => SEATS.map((b) => `${a.m}.${a.d}|${b.n}`)));
+meta.dataset.run = run ? String(run.id) : ''; // 案内のスクリプトが、新しい練習かどうかを見分けるため
+const role = (r) => { meta.content = r; };
+const show = (html, cls) => { app.innerHTML = html; if (cls) app.className = cls; };
+const steps = (i) => `<div class="step">${['申込', '確認', '決済', '完了'].map((x, n) => (n === i ? `<b>${n + 1} ${x}</b>` : `${n + 1} ${x}`)).join('　›　')}</div>`;
+const gap = (h, t) => `<div class="gap" style="height:${h}px">${t || 'ここは練習用の余白です（本番のページの長さに合わせています）'}</div>`;
+// 押した時刻（1つの画面につき最初の1回）と、余分なタップを数える
+const did = {};
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-m]'); if (!b) return; const n = b.dataset.m; if (did[n]) { run && (run.extra = (run.extra || 0) + 1, save()); } else { did[n] = 1; mark('tap:' + n, b.dataset.k); } }, true);
+
+function begin(c) {
+  const from = c.from === 'buy' || MODES[c.mode].from === 'buy' ? 'buy' : 'special';
+  const at = c.mode === 'again' ? now() - 600e3 : from === 'buy' ? now() : Math.ceil((now() + 12e3) / 60e3) * 60e3; // 本番と同じく、ちょうどの分に始まる
+  run = { id: now(), at, mode: c.mode, from, wait: c.wait, cap: c.cap, net: c.net, marks: [], first: '', pass: c.mode === 'again' ? now() : 0, outs: 0 };
+  save(); location.href = url(from);
+}
+const noRun = () => { show(`<main><h1>練習が始まっていません</h1><p>設定の画面から始めてください。</p><a class="b m" href="./">設定の画面へ</a></main>`); role('home'); };
+
+const PAGES = {
+  home() {
+    role('home'); const c = cfg(), h = LS.get('hist', []);
+    const rad = (name, list) => list.map(([v, t]) => `<label class="c"><input type="radio" name="${name}" value="${v}"${String(c[name]) === String(v) ? ' checked' : ''}>${t}</label>`).join('');
+    show(`<main><h1>先着の練習（チケプラ型）</h1>
+    <p id="chk" class="note">案内のスクリプトを確かめています…</p>
+    <h2>形を選んで始める</h2>
+    ${Object.entries(MODES).map(([k, m]) => `<button type="button" class="b l${k === 'real' ? ' m' : ''}" data-go="${k}"><div>▶ ${m.t}<span>${m.s}</span></div></button>`).join('')}
+    <p class="s">特設サイトからのときは、次の「◯時◯分ちょうど」に受付が始まります（12秒〜72秒後）。</p>
+    <h2>どこから始めるか</h2>${rad('from', [['special', '特設サイトから（開始の瞬間から）'], ['buy', '購入ページから（すぐ始まる）']])}
+    <h2>待合室</h2>${rad('wait', [['real', '本番と同じ（最初の案内は60秒後）'], ['short', '短くする（8秒）'], ['none', 'なし']])}
+    <h2>返事の速さ</h2>${rad('net', [['real', '本番と同じ（0.4〜1.7秒）'], ['slow', 'とても混んでいる（5〜12秒）。幕の練習に'], ['none', '待たない']])}
+    <h2>画像の確認</h2>${rad('cap', [['true', '最初のログインで出す（本番と同じ）'], ['false', '出さない']])}
+    <h2>これまでの結果</h2>${h.length ? `<table><tr><th>日時</th><th>形</th><th>結果</th><th>操作の合計</th></tr>${h.slice(0, 10).map((x) => `<tr><td>${new Date(x.t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${MODES[x.mode] ? MODES[x.mode].t.replace(/（.*/, '') : ''}</td><td>${x.seat}</td><td class="n">${x.sum.toFixed(1)}秒</td></tr>`).join('')}</table><button type="button" class="b" id="clr">結果を消す</button>` : '<p class="s">まだありません（このスマホの中だけに残ります）</p>'}
+    <p class="s">架空の練習サイトです。ID・パスワード・カード番号は入れられない作りです。練習サイト ${VER} 版</p></main>`);
+    const read = () => { const o = { ...cfg() }; ['from', 'wait', 'net', 'cap'].forEach((n) => { const v = $(`input[name=${n}]:checked`).value; o[n] = n === 'cap' ? v === 'true' : v; }); LS.set('cfg', o); return o; };
+    $$('input[type=radio]').forEach((i) => i.addEventListener('change', read));
+    $$('[data-go]').forEach((b) => b.addEventListener('click', async () => { const c2 = { ...read(), mode: b.dataset.go }; LS.set('cfg', c2); try { await (await caches.open('tp')).put('/tp-cfg', new Response(JSON.stringify({ net: c2.net }))); } catch (e) {} begin(c2); }));
+    const cl = $('#clr'); if (cl) cl.addEventListener('click', () => { LS.set('hist', []); PAGES.home(); });
+    setTimeout(() => { const v = document.documentElement.getAttribute('data-tps-ver') || '', on = v && v.split('.').map(Number), ok = on && (on[0] > 1 || on[1] >= 9); $('#chk').textContent = ok ? `✅ 案内のスクリプト v${v} が動いています。希望の席種は、左の「設定」で変えられます（練習の設定は、本番とは別に覚えます）` : v ? `⚠ 案内のスクリプトが v${v} です。練習サイトで動くのは v1.9.0 からです` : '⚠ 案内のスクリプトが動いていません。Userscripts に ticket-page-saver.user.js（v1.9.0 以降）を入れて、このサイトで許可してください。なしでも練習はできます'; }, 1500);
+    try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+  },
+
+  special() {
+    if (!run) return noRun(); role('mrs');
+    const on = now() >= run.at, d = new Date(run.at + 9 * 3600e3), p2 = (n) => String(n).padStart(2, '0');
+    const t = `${d.getUTCMonth() + 1}月${d.getUTCDate()}日(${'日月火水木金土'[d.getUTCDay()]})${d.getUTCHours()}:${p2(d.getUTCMinutes())}`;
+    show(`<nav class="j"><a href="#news">おしらせ</a><a href="#tour">公演</a><a href="#ticket">チケット</a></nav><main><h1 id="news">れんしゅうツアー 特設サイト</h1>${gap(7170)}
+    <div class="card ticket-schedule-detail" id="ticket"><b>れんしゅう先着（当日引換券）</b><ul style="list-style:none;padding:0;font-size:13px;margin:6px 0">
+    <li><h4 style="margin:4px 0 0">受付期間</h4><div>${t}〜 なくなりしだい終了</div></li><li><h4 style="margin:4px 0 0">対象公演</h4><div>${DAYS.map((x) => `${x.m}月${x.d}日(${x.w})`).join('、')}</div></li><li><h4 style="margin:4px 0 0">対象席種</h4>${SEATS.map((x) => `<div>・${x.n}</div>`).join('')}</li></ul>
+    <a class="b m w240${on ? '' : ' off'}" style="min-height:48px" data-m="entry" href="${on ? url('buy') : ''}">お申し込みはこちら</a></div>${gap(900)}</main>`, 'fade');
+    if (on && !run.marks.some((m) => m.n === 'in:link')) mark('in:link');
+  },
+
+  buy() {
+    if (!run) return noRun(); role('mrs'); mark('in:buy');
+    show(`<nav class="j"><a href="#top">トップ</a><a href="#price">料金</a><a href="#entry" id="toEntry">購入</a></nav><main><h1 id="top">れんしゅうツアー 購入ページ</h1>${gap(5998)}
+    <section id="entry"><h2 style="font-size:24px">購入受付</h2><div class="card" style="padding:20px 0">
+    <a class="b m w240 popup_link" style="min-height:56px" href="#Attention" data-m="note"><span>購入注意事項を確認する</span></a><p style="text-align:center;margin:18px 0 22px">▼</p>
+    <p id="pre" class="s" style="text-align:center">先に注意事項を確認してください</p>
+    <div id="seats" style="display:none">${DAYS.map((a) => `<p class="seatday">${a.m}.${a.d}<small>${a.w}</small></p>${SEATS.map((b) => `<a class="seat" data-m="seat" data-k="${a.id + b.id}" href="${url('seat', 'k=' + a.id + b.id)}"><b>${b.n}を<br>購入する</b></a>`).join('')}`).join('')}</div>
+    </div></section>${gap(700)}</main>
+    <div id="Attention"><div class="in"><h2>購入の前に（練習用の文）</h2>${['この画面は、注意事項を読む場面の練習です。', '本番では、返金できるか、1人何枚までか、本人確認に何が必要か、を必ず読んでください。', '座席の見え方の説明も、席種ごとに書かれています。', '本番の文は、もっと長いことがあります。一番下までスクロールするとボタンがあります。'].map((x) => `<p>${x}</p>`).join('')}<div style="height:560px" class="gap">練習用の余白</div><p id="check1" class="checkBtn switch1 b m w240" data-m="agree" role="button"><span>確認しました</span></p></div></div>`, 'fade');
+    const box = $('#Attention'); let isOpen = false;
+    const close = () => { isOpen = false; box.style.opacity = 0; setTimeout(() => { if (!isOpen) box.style.display = 'none'; }, 420); };
+    $('a.popup_link').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); isOpen = true; box.style.display = 'block'; requestAnimationFrame(() => { box.style.opacity = 1; }); });
+    $('#check1').addEventListener('click', (e) => { e.stopPropagation(); close(); $('#pre').style.display = 'none'; $('#seats').style.display = 'block'; const a = $('a.popup_link'); a.querySelector('span').textContent = '注意事項確認済み'; a.style.background = '#ddd'; a.style.color = '#888'; a.style.borderColor = '#ddd'; });
+    document.addEventListener('click', (e) => { if (isOpen && !e.target.closest('#Attention .in')) close(); }); // 本番と同じく、外をさわると閉じる
+  },
+
+  seat() { // 席種を押したあと：売り切れ／待合室／ログイン
+    const s = seat(qs.get('k')); if (!run || !s) return noRun();
+    role('tix'); if (!run.first) run.first = s.k; run.cur = s.k; save();
+    if (now() - (run.pass || 0) > 900e3 && run.wait !== 'none') return PAGES.queue(s);
+    if (!run.pass) { run.pass = now(); save(); }
+    if (sold(s.k, 1)) return PAGES.out(s);
+    run.hold = s.k; run.rev = run.mode === 'again' || (run.mode === 'real' && (now() - run.at) / 1000 > END[s.k[1]]); run.luck = Math.random() < 0.5; save();
+    PAGES.login(s);
+  },
+
+  queue(s) {
+    mark('in:queue'); const sec = Math.max(0.5, (now() - run.at) / 1000), n = Math.max(1, Math.round(120 * Math.pow(sec / 7.3, 3))); // 7.3秒で120番（本番）に合わせた、練習用の計算
+    if (run.inQueue) { run.reload = 1; mark('requeue'); } run.inQueue = 1; save();
+    const num = run.reload ? n + 700 : n, round = run.wait === 'real' ? 60 : 8, need = Math.min(run.wait === 'real' ? 5 : 3, Math.ceil(num / 300)) * round, t0 = now();
+    show(`<main><h1 style="text-align:center;margin-top:28px">順番にご案内しています</h1><p style="text-align:center">れんしゅうの待合室です。再読み込みや「戻る」はしないで待ちます</p>
+    <div class="card"><p>予想待ち時間： <b id="est">計算中...</b></p><p class="s">受付開始から ${sec.toFixed(1)}秒 で着きました（本番 12/27 は 7.3秒）</p></div><div class="card" style="text-align:center">あなたの番号<div class="big">${num.toLocaleString()}</div><p class="s">番号は練習用の計算です（7.3秒で120番）。300番ごとに案内します</p></div>${run.reload ? '<p class="err">再読み込みしたので、並び直しになりました</p>' : ''}<div id="mv" class="big" style="font-size:20px"></div></main>`);
+    const go = () => { run.pass = now(); run.inQueue = 0; run.reload = 0; save(); location.href = url('seat', 'k=' + s.k); };
+    const iv = setInterval(() => { const left = need * 1000 - (now() - t0); $('#est').textContent = left > 0 ? (now() - t0 < 1500 ? '計算中...' : `約${Math.ceil(left / 60e3)}分`) : 'まもなく'; if (left <= 0) { clearInterval(iv); mark('turn'); const lead = run.wait === 'real' ? 7 : 3; let c = lead; const f = () => { $('#mv').textContent = c > 3 ? 'まもなく順番です' : `${c}秒後にページに移動します`; if (c-- <= 0) return go(); setTimeout(f, 1000); }; f(); } }, 200);
+  },
+
+  login(s, cut) {
+    mark('in:login'); const C = cut || qs.get('cut');
+    show(`<main><h1 style="margin-top:26px">＜${s.a.m}/${s.a.d} ${s.name}＞ れんしゅう先着</h1>${C ? '<p class="err">操作が重なったため、接続を中断しました。もう一度ログインしてください。</p>' : ''}
+    <div style="height:${C ? 94 : 154}px"></div><form id="lf" action="./" method="get"><input type="hidden" name="p" value="${run.cap && !run.capDone ? 'captcha' : 'reg'}"><dl><dt>れんしゅうID</dt><dd><input class="t" type="text" readonly id="u" autocomplete="off"></dd><dt>れんしゅうパスワード（本物は入れられません）</dt><dd><input class="t" type="password" readonly id="w" autocomplete="off"></dd></dl><p class="err" id="er" style="margin:0;min-height:18px;line-height:18px"></p><input type="submit" class="b m" value="ログイン" data-m="login"></form><p class="s">欄を押すと、練習用の候補が出ます。ログインは2分以内に1回だけ押します。</p></main>
+    <div id="key"><button type="button" class="b" style="margin:0" id="fill">🔑 れんしゅう用のIDとパスワードを入れる</button></div>`);
+    const t0 = now(); let sent = 0;
+    $$('#u,#w').forEach((x) => x.addEventListener('click', () => { if (!$('#w').value) $('#key').style.display = 'block'; }));
+    $('#fill').addEventListener('click', () => { $('#u').value = 'renshu'; $('#w').value = 'renshu'; $('#key').style.display = 'none'; });
+    $('#lf').addEventListener('submit', (e) => {
+      if (!$('#w').value) { e.preventDefault(); did.login = 0; $('#er').textContent = 'IDとパスワードが入っていません'; return; }
+      if (now() - t0 > 120e3) { e.preventDefault(); return PAGES.login(s, 1); }
+      if (sent) { e.preventDefault(); run.cutN = (run.cutN || 0) + 1; save(); location.href = url('seat', `k=${s.k}&cut=1`); return; } // 本番：2回押すと最初からになった
+      sent = 1;
+    });
+  },
+
+  captcha() {
+    if (!run || !run.cur) return noRun(); role('tix'); mark('in:captcha');
+    const set = ['🚌', '🍎', '🚲', '🐶', '☂️', '🎸', '🍙', '⚽️', '🌻', '🐟'], want = set[Math.floor(Math.random() * 3)], tiles = [want, want, want, ...set.filter((x) => x !== want).sort(() => Math.random() - 0.5).slice(0, 6)].sort(() => Math.random() - 0.5);
+    show(`<main id="captcha-container"><h1>画像の確認（れんしゅう）</h1><p style="font-size:18px">「<b style="font-size:26px">${want}</b>」を<b>全部</b>選んで「確認」を押す</p><div class="grid">${tiles.map((x, i) => `<button type="button" data-i="${i}">${x}</button>`).join('')}</div><p class="err" id="er"></p><button type="button" class="b m" id="ok">確認</button><p class="s">本番では、写真などを自分で選びます。ここでは案内の帯は出ません（本番と同じ）。</p></main>`);
+    $$('.grid button').forEach((b) => b.addEventListener('click', () => b.classList.toggle('on')));
+    $('#ok').addEventListener('click', () => { const ok = $$('.grid button').every((b) => b.classList.contains('on') === (tiles[+b.dataset.i] === want)); if (!ok) { $('#er').textContent = '違うようです。もう一度'; return; } mark('tap:captcha'); run.capDone = 1; save(); location.href = url('reg'); });
+  },
+
+  reg() {
+    const s = run && seat(run.cur); if (!s) return noRun(); role('tix'); mark('in:reg');
+    show(`<main><h1 style="margin-top:26px">登録情報をご確認ください</h1><div class="card" style="min-height:594px"><dl><dt>れんしゅうID</dt><dd>renshu</dd><dt>お名前</dt><dd>れんしゅう 太郎</dd><dt>電話番号</dt><dd>（練習用）</dd></dl><p class="s">本番では、ここに自分の登録情報が出ます。</p></div><a class="b m" href="${url('order')}" data-m="reg">次へ</a><a class="b" href="javascript:void 0">登録情報を修正する</a></main>`);
+  },
+
+  order() {
+    const s = run && seat(run.cur); if (!s) return noRun(); role('tix'); mark('in:order');
+    const y = `${s.name} ${s.b.y.toLocaleString()}円`;
+    show(`<main>${steps(0)}<h1>公演・席種・枚数を選んでください</h1><p class="s">＜${s.a.m}/${s.a.d} ${s.name}＞</p><p class="err" id="er"></p><form name="orderform" action="./" method="get"><input type="hidden" name="p" value="confirm">
+    <ul id="ticketList" style="list-style:none;padding:0;margin:0"><li class="ticketDetail" number="1" style="padding-top:202px"><dl><dt>公演</dt><dd><select name="chope[]" id="chope-1"><option value="">選択してください</option><option value="${s.a.id}">${s.day} ${HALL} ${TIME}-</option></select></dd><dt>席種</dt><dd><select name="chseat[]"><option value="">選択してください</option></select></dd><dt>枚数</dt><dd><select name="chnum[]" style="width:119px"><option value="">選択してください</option></select></dd>
+    <dt>受け取る携帯電話番号</dt><dd><input class="t" type="text" name="receive_cellphone_number_1" value="れんしゅう" readonly style="margin-bottom:88px"></dd></dl></li></ul></form>
+    <div style="display:none" id="chope_list"><select><option value="${s.a.id}">${s.day}</option></select></div><div style="display:none" id="chseat_list"><select concertid="${s.a.id}"><option value="${s.k}">${y}</option></select></div><div style="display:none" id="chnum_list"><select seatid="${s.k}"><option value="1">1</option><option value="2">2</option></select></div>
+    <a class="b m" href="#" id="ok" data-m="order">申込み内容を確認する</a><a class="b" href="javascript:void 0">登録情報を修正する</a></main>`);
+    const F = document.forms.orderform, el = (n) => F.querySelector(`select[name="${n}[]"]`), none = '<option value="">選択してください</option>';
+    el('chope').addEventListener('change', () => { const src = $(`#chseat_list select[concertid="${el('chope').value}"]`); el('chseat').innerHTML = none + (src ? src.innerHTML : ''); el('chnum').innerHTML = none; });
+    el('chseat').addEventListener('change', () => { const src = $(`#chnum_list select[seatid="${el('chseat').value}"]`); el('chnum').innerHTML = src ? src.innerHTML : none; });
+    let sent = 0;
+    $('#ok').addEventListener('click', (e) => { e.preventDefault(); if (!el('chope').value || !el('chseat').value || !el('chnum').value) { did.order = 0; $('#er').textContent = '選んでいない所があります'; scrollTo(0, 0); return; } if (sent++) return; F.submit(); });
+    el('chnum').addEventListener('change', (e) => { if (!e.isTrusted && !did.order) { did.order = 1; mark('tap:order', 'panel'); } }); // 申し込みパネルから送ったとき
+  },
+
+  confirm() {
+    const k = qs.get('chseat[]') || (run && run.cur), s = run && seat(k); if (!s) return noRun(); role('tix');
+    if (sold(s.k, 2)) return PAGES.out(s);
+    run.num = Math.min(2, +qs.get('chnum[]') || run.num || 1); save(); mark('in:confirm');
+    show(`<main>${steps(1)}<h1>申込み内容を確認してください</h1><ul style="list-style:none;padding:0;margin:0"><li class="ticketDetail card" style="min-height:314px"><b>公演申込1</b><p style="margin-top:10px">${HALL}</p><p class="date"><em style="font-style:normal">2027年${s.day}</em>${TIME}-</p><p class="detail">電子チケット ${s.name} ${run.num}枚</p></li></ul><a class="b m" href="${url('pay')}" data-m="confirm">支払い内容の確認へ</a><a class="b" href="${url('order')}">申込み内容を修正する</a></main>`);
+  },
+
+  pay() {
+    const s = run && seat(run.cur); if (!s) return noRun(); role('tix pay');
+    if (sold(s.k, 3)) { run.lateOut = s.k; save(); return PAGES.out(s); }
+    mark('in:pay');
+    show(`<main>${steps(2)}<h1>支払い方法をお選びください</h1><p class="err" id="er"></p><label class="c" style="min-height:55px"><input type="radio" name="how" value="card" id="card">クレジットカード払い</label><div id="reg" style="display:none" class="card">ご登録のクレジットカード<br><b>れんしゅうカード（番号はありません）</b></div><div style="height:90px"></div><a class="b m" href="${url('final')}" data-m="pay">支払い内容の確認へ</a><p class="s">この画面は、本番の動画から作りました。位置は本番と違うことがあります。</p></main>`);
+    $('#card').addEventListener('change', () => { $('#reg').style.display = 'block'; $('#er').textContent = ''; });
+    $('a[data-m=pay]').addEventListener('click', (e) => { if (!$('#card').checked) { e.preventDefault(); did.pay = 0; $('#er').textContent = '支払い方法を選んでください'; } });
+  },
+
+  final() {
+    const s = run && seat(run.cur); if (!s) return noRun(); role('tix pay'); if (sold(s.k, 4)) return PAGES.out(s);
+    mark('in:final'); const n = run.num || 1, sum = s.b.y * n + 880;
+    show(`<main>${steps(2)}<h1>支払い内容を確認してください</h1><div class="card"><p>2027年${s.day} ${TIME}</p><p>${s.name} ${n}枚</p><p>チケット代 ¥${(s.b.y * n).toLocaleString()}</p><p>手数料 ¥880</p><p>総合計<br><b style="font-size:20px">¥${sum.toLocaleString()}</b></p><p>クレジットカード払い</p></div><p class="note">れんしゅうです。お金はかかりません。本番では、ここを押すと決済されます。</p><a class="b m" href="${url('auth')}" data-m="final">この内容で申込する</a></main>`);
+  },
+
+  auth() {
+    const s = run && seat(run.cur); if (!s) return noRun(); role('off'); if (sold(s.k, 4)) return PAGES.out(s);
+    mark('in:auth'); let c = 5;
+    show(`<main><h1 style="margin-top:40px">カード会社の本人確認（れんしゅう）</h1><p>本番では、ここでSMSの番号を入れることがあります。押さずに待ってください。</p><div class="big" id="c">5</div></main>`);
+    const iv = setInterval(() => { $('#c').textContent = --c; if (c <= 0) { clearInterval(iv); location.replace(url('done')); } }, 1000);
+  },
+
+  out(s) { // 売り切れ
+    role('tix'); run.outs = (run.outs || 0) + 1; mark('out', s.k); 
+    show(`<main><p class="err" style="margin-top:26px">${s.a.m}/${s.a.d} ${s.name}は、販売予定枚数を終了いたしました。</p><a class="b" style="min-height:56px" href="${url('buy')}" data-m="back">購入ページへ（練習用）</a><p class="s">案内のスクリプトが動いていれば、下の「◀ 購入ページに戻る」で戻ります。</p><p class="s"><a href="./">練習をやめて設定の画面へ</a></p></main>`);
+  },
+
+  done() {
+    const s = run && seat(run.cur); if (!s) return noRun(); role('tix');
+    if (!run.done) { mark('in:done'); run.done = now(); save(); }
+    const M = run.marks, last = (n) => { for (let i = M.length - 1; i >= 0; i--) if (M[i].n === n) return M[i].t; return 0; }, first = (n) => { const m = M.find((x) => x.n === n); return m ? m.t : 0; };
+    const seg = (a, b) => (a && b && b >= a ? (b - a) / 1000 : null);
+    const sp = run.from === 'special', rows = [
+      sp && ['受付開始 → 購入ページが開く', seg(run.at, first('in:buy')), 3.5], ['購入ページ → 席種を押す（最初の1回）', seg(first('in:buy'), first('tap:seat')), 2.9], sp && run.wait !== 'none' && ['受付開始 → 待合室', seg(run.at, first('in:queue')), 7.3],
+      ['ログイン画面 → 押す', seg(last('in:login'), last('tap:login')), 2.3], run.capDone && ['画像の確認', seg(last('in:captcha'), last('tap:captcha')), 8.0], ['登録情報 → 次へ', seg(last('in:reg'), last('tap:reg')), 2.2],
+      ['公演・席種・枚数 → 送る', seg(last('in:order'), last('tap:order')), 4.4], ['確認の画面 → 押す', seg(last('in:confirm'), last('tap:confirm')), 3.0], ['支払い方法 → 押す', seg(last('in:pay'), last('tap:pay')), null], ['最後の確認 → 申込する', seg(last('in:final'), last('tap:final')), null]].filter(Boolean);
+    const ops = rows.filter((r) => /押す|送る|確認$|次へ|申込する/.test(r[0]) && r[1] != null), sum = ops.reduce((a, r) => a + r[1], 0), f = (x) => (x == null ? '－' : x.toFixed(1) + '秒');
+    if (!run.logged) { run.logged = 1; save(); const h = LS.get('hist', []); h.unshift({ t: now(), mode: run.mode, seat: `${s.a.m}/${s.a.d} ${s.name}`, sum }); LS.set('hist', h.slice(0, 30)); }
+    show(`<main>${steps(3)}<h1>れんしゅうの申込みが完了しました</h1><p><b>${s.a.m}/${s.a.d} ${s.name} ${run.num || 1}枚</b>（架空の公演です）</p>
+    <table><tr><th>場面</th><th>今回</th><th>本番 12/27</th></tr>${rows.map(([t, v, r]) => `<tr><td>${t}</td><td class="n ${v != null && r ? (v <= r ? 'g' : 'r') : ''}">${f(v)}</td><td class="n">${r ? f(r) : '記録なし'}</td></tr>`).join('')}<tr><th>指の操作の合計</th><th class="n">${sum.toFixed(1)}秒</th><th></th></tr></table>
+    <p>受付開始から完了まで：<b>${run.mode === 'again' ? '（入り直しの練習）' : f((run.done - run.at) / 1000)}</b></p><p>売り切れ：${run.outs || 0}回　／　2回押したボタン：${run.extra || 0}回　／　ログインの2回押しで中断：${run.cutN || 0}回</p>
+    <p class="s">緑は本番より速い所、赤は遅い所です。本番の「公演・席種・枚数」と「確認の画面」は、11:11 の入り直しのときの時間です。</p><button type="button" class="b m" id="re">同じ形でもう一度</button><a class="b" href="./">設定の画面へ</a></main>`);
+    $('#re').addEventListener('click', () => begin(cfg()));
+  },
+};
+(PAGES[page] || PAGES.home)(...(page === 'queue' || page === 'out' || page === 'login' ? [seat(run && run.cur) || seat('A1')] : []));
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+})();
+</script>
+</body>
+</html>
