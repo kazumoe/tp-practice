@@ -48,7 +48,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 16px}td,th
 <script>
 (() => {
 'use strict';
-const VER = '2026-12-27';
+const VER = '2026-12-27b';
 const $ = (q, r) => (r || document).querySelector(q), $$ = (q, r) => [...(r || document).querySelectorAll(q)];
 const LS = { get(k, d) { try { const v = localStorage.getItem('tp:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('tp:' + k, JSON.stringify(v)); } catch (e) {} } };
 // 架空の公演
@@ -121,7 +121,8 @@ const PAGES = {
     <p class="s">架空の練習サイトです。ID・パスワード・カード番号は入れられない作りです。練習サイト ${VER} 版</p></main>`);
     const read = () => { const o = { ...cfg() }; ['from', 'wait', 'net', 'cap'].forEach((n) => { const v = $(`input[name=${n}]:checked`).value; o[n] = n === 'cap' ? v === 'true' : v; }); LS.set('cfg', o); return o; };
     $$('input[type=radio]').forEach((i) => i.addEventListener('change', read));
-    $$('[data-go]').forEach((b) => b.addEventListener('click', async () => { const c2 = { ...read(), mode: b.dataset.go }; LS.set('cfg', c2); try { await (await caches.open('tp')).put('/tp-cfg', new Response(JSON.stringify({ net: c2.net }))); } catch (e) {} begin(c2); }));
+    let going = 0;
+    $$('[data-go]').forEach((b) => b.addEventListener('click', async () => { if (going) return; going = 1; b.querySelector('div').firstChild.textContent = '始めています…'; const c2 = { ...read(), mode: b.dataset.go }; LS.set('cfg', c2); try { await (await caches.open('tp')).put('/tp-cfg', new Response(JSON.stringify({ net: c2.net }))); } catch (e) {} begin(c2); }));
     const cl = $('#clr'); if (cl) cl.addEventListener('click', () => { LS.set('hist', []); PAGES.home(); });
     setTimeout(() => { const v = document.documentElement.getAttribute('data-tps-ver') || '', on = v && v.split('.').map(Number), ok = on && (on[0] > 1 || on[1] >= 9); $('#chk').textContent = ok ? `✅ 案内のスクリプト v${v} が動いています。希望の席種は、左の「設定」で変えられます（練習の設定は、本番とは別に覚えます）` : v ? `⚠ 案内のスクリプトが v${v} です。練習サイトで動くのは v1.9.0 からです` : '⚠ 案内のスクリプトが動いていません。Userscripts に ticket-page-saver.user.js（v1.9.0 以降）を入れて、このサイトで許可してください。なしでも練習はできます'; }, 1500);
     try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
@@ -167,9 +168,9 @@ const PAGES = {
   queue(s) {
     mark('in:queue'); const sec = Math.max(0.5, (now() - run.at) / 1000), n = Math.max(1, Math.round(120 * Math.pow(sec / 7.3, 3))); // 7.3秒で120番（本番）に合わせた、練習用の計算
     if (run.inQueue) { run.reload = 1; mark('requeue'); } run.inQueue = 1; save();
-    const num = run.reload ? n + 700 : n, round = run.wait === 'real' ? 60 : 8, need = Math.min(run.wait === 'real' ? 5 : 3, Math.ceil(num / 300)) * round, t0 = now();
+    const num = run.reload ? n + 700 : n, round = run.wait === 'real' ? 60 : 8, need = (run.net === 'slow' && !run.reload ? 1 : Math.min(run.wait === 'real' ? 5 : 3, Math.ceil(num / 300))) * round, t0 = now();
     show(`<main><h1 style="text-align:center;margin-top:28px">順番にご案内しています</h1><p style="text-align:center">れんしゅうの待合室です。再読み込みや「戻る」はしないで待ちます</p>
-    <div class="card"><p>予想待ち時間： <b id="est">計算中...</b></p><p class="s">受付開始から ${sec.toFixed(1)}秒 で着きました（本番 12/27 は 7.3秒）</p></div><div class="card" style="text-align:center">あなたの番号<div class="big">${num.toLocaleString()}</div><p class="s">番号は練習用の計算です（7.3秒で120番）。300番ごとに案内します</p></div>${run.reload ? '<p class="err">再読み込みしたので、並び直しになりました</p>' : ''}<div id="mv" class="big" style="font-size:20px"></div></main>`);
+    <div class="card"><p>予想待ち時間： <b id="est">計算中...</b></p><p class="s">受付開始から ${sec.toFixed(1)}秒 で着きました（本番 12/27 は 7.3秒）</p></div><div class="card" style="text-align:center">あなたの番号<div class="big">${num.toLocaleString()}</div><p class="s">番号は練習用の計算です（7.3秒で120番）。${run.net === 'slow' ? '「とても混んでいる」の練習では、最初の案内で順番が来ます' : '300番ごとに案内します'}</p></div>${run.reload ? '<p class="err">再読み込みしたので、並び直しになりました</p>' : ''}<div id="mv" class="big" style="font-size:20px"></div></main>`);
     const go = () => { run.pass = now(); run.inQueue = 0; run.reload = 0; save(); location.href = url('seat', 'k=' + s.k); };
     const iv = setInterval(() => { const left = need * 1000 - (now() - t0); $('#est').textContent = left > 0 ? (now() - t0 < 1500 ? '計算中...' : `約${Math.ceil(left / 60e3)}分`) : 'まもなく'; if (left <= 0) { clearInterval(iv); mark('turn'); const lead = run.wait === 'real' ? 7 : 3; let c = lead; const f = () => { $('#mv').textContent = c > 3 ? 'まもなく順番です' : `${c}秒後にページに移動します`; if (c-- <= 0) return go(); setTimeout(f, 1000); }; f(); } }, 200);
   },
@@ -265,9 +266,9 @@ const PAGES = {
     const ops = rows.filter((r) => /押す|送る|確認$|次へ|申込する/.test(r[0]) && r[1] != null), sum = ops.reduce((a, r) => a + r[1], 0), f = (x) => (x == null ? '－' : x.toFixed(1) + '秒');
     if (!run.logged) { run.logged = 1; save(); const h = LS.get('hist', []); h.unshift({ t: now(), mode: run.mode, seat: `${s.a.m}/${s.a.d} ${s.name}`, sum }); LS.set('hist', h.slice(0, 30)); }
     show(`<main>${steps(3)}<h1>れんしゅうの申込みが完了しました</h1><p><b>${s.a.m}/${s.a.d} ${s.name} ${run.num || 1}枚</b>（架空の公演です）</p>
-    <table><tr><th>場面</th><th>今回</th><th>本番 12/27</th></tr>${rows.map(([t, v, r]) => `<tr><td>${t}</td><td class="n ${v != null && r ? (v <= r ? 'g' : 'r') : ''}">${f(v)}</td><td class="n">${r ? f(r) : '記録なし'}</td></tr>`).join('')}<tr><th>指の操作の合計</th><th class="n">${sum.toFixed(1)}秒</th><th></th></tr></table>
+    <table><tr><th>場面</th><th>今回</th><th>本番 12/27</th></tr>${rows.map(([t, v, r]) => { if (run.net === 'slow' && /^受付開始/.test(t)) r = null; return `<tr><td>${t}</td><td class="n ${v != null && r ? (v <= r ? 'g' : 'r') : ''}">${f(v)}</td><td class="n">${r ? f(r) : run.net === 'slow' && /^受付開始/.test(t) ? '比べない' : '記録なし'}</td></tr>`; }).join('')}<tr><th>指の操作の合計</th><th class="n">${sum.toFixed(1)}秒</th><th></th></tr></table>
     <p>受付開始から完了まで：<b>${run.mode === 'again' ? '（入り直しの練習）' : f((run.done - run.at) / 1000)}</b></p><p>売り切れ：${run.outs || 0}回　／　2回押したボタン：${run.extra || 0}回　／　ログインの2回押しで中断：${run.cutN || 0}回</p>
-    <p class="s">緑は本番より速い所、赤は遅い所です。本番の「公演・席種・枚数」と「確認の画面」は、11:11 の入り直しのときの時間です。</p><button type="button" class="b m" id="re">同じ形でもう一度</button><a class="b" href="./">設定の画面へ</a></main>`);
+    <p class="s">緑は本番より速い所、赤は遅い所です。${run.net === 'slow' ? '返事を遅くした練習なので、「受付開始 →」の2つは本番と比べません。' : ''}本番の「公演・席種・枚数」と「確認の画面」は、11:11 の入り直しのときの時間です。</p><button type="button" class="b m" id="re">同じ形でもう一度</button><a class="b" href="./">設定の画面へ</a></main>`);
     $('#re').addEventListener('click', () => begin(cfg()));
   },
 };
